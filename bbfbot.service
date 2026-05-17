@@ -6,8 +6,9 @@ StartLimitBurst=2
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /home/jacksonj/bbfbot/bbfbot.py
-Restart=on-failure
+ExecStart=%h/bbfbot/.venv/bin/python3 %h/bbfbot/bbfbot.py
+#Restart=on-failure
+Restart=always
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
