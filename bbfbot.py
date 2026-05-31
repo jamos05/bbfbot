@@ -1,6 +1,12 @@
-#https://discordpy.readthedocs.io/en/stable/faq.html#how-can-i-add-a-reaction-to-a-message
-#https://discordpy.readthedocs.io/en/stable/api.html#discord.Guild.get_channel
-#https://discordpy.readthedocs.io/en/stable/api.html#discord.utils.find
+"""
+Discord bot for the Brother's Breaking Free server. Manages access for users
+to different channels.
+
+The mode determines the method of promotion:
+    "bot": Whenever any message is posted.
+    "Brother": When a Brother role or higher reacts to a message.
+    "Integrated Man": When a Integrated Man role or higher reacts to a message.
+"""
 
 import argparse
 import asyncio
@@ -10,13 +16,12 @@ import logging
 import os
 import sys
 
-import server_keys
+import server_keys  # THIS FILE SHOULD NEVER BE ADDED TO THE REPOSITORY
 
-logger = logging.getLogger('bbfbot')
+#https://discordpy.readthedocs.io/en/stable/faq.html#how-can-i-add-a-reaction-to-a-message
+EYES_EMOJI = '\U0001f440'
 
 CATEGORIES = ("NMMNG", "The Hero's Journey")
-
-EYES_EMOJI = '\U0001f440'
 
 REACT_MODE = 'bot'
 
@@ -31,11 +36,16 @@ REACT_ROLES = {
     'Integrated Man': ['Integrated Man', 'Moderator'],
 }
 
+logger = logging.getLogger('bbfbot')
+discord.utils.setup_logging()
+logger.setLevel(logging.INFO)
+
 intents = discord.Intents.default()
 intents.message_content = True
 client = discord.Client(intents=intents)
 
-def GetNextChannels(channel):
+
+def get_next_channels(channel):
     if channel.category is None or channel.category.name not in CATEGORIES:
         return []
 
@@ -55,9 +65,11 @@ def GetNextChannels(channel):
 
     return result
 
+
 @client.event
 async def on_ready():
     logger.info('Logged in as "%s".', client.user)
+
 
 @client.event
 async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
@@ -68,7 +80,6 @@ async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
         return
 
     # Ignore reactions from bots
-    # TODO use bot
     if payload.member is None or payload.member.bot:
         return
 
@@ -87,7 +98,8 @@ async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
 
     message = await channel.fetch_message(payload.message_id)
 
-    await PromoteUser(message)
+    await promote_user(message)
+
 
 @client.event
 async def on_message(message):
@@ -100,9 +112,10 @@ async def on_message(message):
     if message.author == client.user:
         return
 
-    await PromoteUser(message)
+    await promote_user(message)
 
-async def PromoteUser(message):
+
+async def promote_user(message):
     guild = message.guild
     member = guild.get_member(message.author.id)
     if member is None:
@@ -121,7 +134,7 @@ async def PromoteUser(message):
                 await member.add_roles(role)
 
     # Get the next channels
-    channels = GetNextChannels(message.channel)
+    channels = get_next_channels(message.channel)
 
     changed = False
     for channel in channels:
@@ -143,8 +156,9 @@ async def PromoteUser(message):
         await message.add_reaction(EYES_EMOJI)
         logger.info('Finished giving "%s" access to new channels.', member)
 
-def Main():
-    parser = argparse.ArgumentParser(description=__doc__)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('-m', '--mode', choices=REACT_MODES, help='How to handle promotions (default: bot).')
     parser.add_argument('-v', '--verbose', action='store_true', help='Output debug statements.')
     args = parser.parse_args()
@@ -162,5 +176,6 @@ def Main():
     else:
         client.run(k)
 
+
 if __name__ == '__main__':
-    Main()
+    main()
