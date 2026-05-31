@@ -35,10 +35,6 @@ intents = discord.Intents.default()
 intents.message_content = True
 client = discord.Client(intents=intents)
 
-def Print(msg):
-    msg = '{} {}'.format(datetime.datetime.now(), msg)
-    print(msg)
-
 def GetNextChannels(channel):
     if channel.category is None or channel.category.name not in CATEGORIES:
         return []
@@ -46,7 +42,7 @@ def GetNextChannels(channel):
     # Get all channels in this category
     channels = channel.category.channels
     if channel not in channels:
-        Print('Channel not found: {}'.format(channel))
+        logger.warning('Channel "%s" not found.', channel)
         
     start = channels.index(channel) + 1
 
@@ -61,11 +57,11 @@ def GetNextChannels(channel):
 
 @client.event
 async def on_ready():
-    Print('Logged in as {0.user}'.format(client))
+    logger.info('Logged in as "%s".', client.user)
 
 @client.event
 async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
-    logger.debug('Handling on_raw_reaction_add:', payload)
+    logger.debug('Handling on_raw_reaction_add: %s', payload)
 
     # Make sure we are in the right react mode
     if REACT_MODE == 'bot':
@@ -95,7 +91,7 @@ async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
 
 @client.event
 async def on_message(message):
-    logger.debug('Handling on_message:', message)
+    logger.debug('Handling on_message: %s', message)
 
     if REACT_MODE != 'bot':
         return
@@ -121,7 +117,7 @@ async def PromoteUser(message):
             role = roles[0]
 
             if role not in member.roles:
-                Print('Giving {} the role {}'.format(member, role.name))
+                logger.info('Giving "%s" the role "%s".', member, role.name)
                 await member.add_roles(role)
 
     # Get the next channels
@@ -137,18 +133,15 @@ async def PromoteUser(message):
         perms = channel.overwrites_for(member)
         perms.read_messages = True
 
-        # Set persmissions on the channel
-        msg = "Giving {} access to {}"
-        msg = msg.format(member, channel.name)
-        Print(msg)
+        # Set permissions on the channel
+        logger.info('Giving "%s" access to "%s".', member, channel.name)
+
         await channel.set_permissions(member, overwrite=perms)
         changed = True
 
     if changed:
         await message.add_reaction(EYES_EMOJI)
-        msg = "Finished giving {} access to new channels"
-        msg = msg.format(member)
-        Print(msg)
+        logger.info('Finished giving "%s" access to new channels.', member)
 
 def Main():
     parser = argparse.ArgumentParser(description=__doc__)
